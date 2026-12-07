@@ -225,3 +225,9 @@ Mktero fetches the catalog from `https://models.dev` once when Zotero starts, ke
 - Other known models offer their supported levels, which may include `on`, `minimal`, or `max`.
 
 Unknown models, or a failed catalog fetch, use `none`, `low`, `medium`, `high`, and `xhigh`. Reasoning output is not saved as translation text.
+
+### Translation storage
+
+In Zotero settings, open **Mktero → Translation storage folder** and choose a folder. New full-document translations saved to the local cache also get a reusable copy under `Mktero Translations/v1` in that folder. On another device, select the corresponding folder after it has synced. Mktero can reuse a copy with the same document and translation cache keys when there is no local match.
+
+Existing cached translations are not copied automatically. **Use default** stops reading and writing the chosen folder. Local cache cleanup leaves the copies in the chosen folder intact. The copies are unencrypted and contain translation and source-alignment data. A folder sync service can upload them.

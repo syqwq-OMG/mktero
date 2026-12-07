@@ -33,7 +33,7 @@ const buildDefines = {
     // truth with the XPI file name and updates.json.
     __MKTERO_VERSION__: JSON.stringify(manifest.version),
 };
-const xpiName = `mktero-${manifest.version}.xpi`;
+const xpiName = `sytero-${manifest.version}.xpi`;
 const xpiPath = path.join(buildRoot, xpiName);
 const requiredPackageFiles = [
     'bootstrap.js',
@@ -178,7 +178,7 @@ const updateManifest = {
         [manifest.applications.zotero.id]: {
             updates: [{
                 version: manifest.version,
-                update_link: `https://github.com/tenglvjun/mktero/releases/download/v${manifest.version}/${xpiName}`,
+                update_link: `https://github.com/syqwq-OMG/mktero/releases/download/v${manifest.version}/${xpiName}`,
                 update_hash: `sha256:${digest}`,
                 applications: {
                     zotero: {

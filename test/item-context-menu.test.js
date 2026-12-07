@@ -80,7 +80,7 @@ test('adds a Markdown action for a parent item and opens its PDF attachment', as
 
     assert.ok(menuItem);
     assert.equal(menuItem.hidden, false);
-    assert.equal(menuItem.getAttribute('label'), 'Read as Markdown with Mktero');
+    assert.equal(menuItem.getAttribute('label'), 'Read as Markdown with sytero');
     assert.equal(menuItem.getAttribute('class') || '', '');
     assert.equal(menuItem.getAttribute('image') || '', '');
 
@@ -172,7 +172,7 @@ test('localizes the item menu action', () => {
     assert.equal(
         harness.document.querySelector('#mktero-read-as-markdown')
             .getAttribute('label'),
-        '使用 Mktero 阅读 Markdown'
+        '使用 sytero 阅读 Markdown'
     );
 });
 
@@ -226,7 +226,7 @@ test('shows the action for a saved Mktero note but not an ordinary note', async 
     assert.equal(menuItem.hidden, false);
     assert.equal(
         menuItem.getAttribute('label'),
-        'Open saved Markdown with Mktero'
+        'Open saved Markdown with sytero'
     );
     menuItem.dispatchEvent(new harness.document.defaultView.Event('command'));
     await new Promise(resolve => setImmediate(resolve));
@@ -260,7 +260,7 @@ test('uses store recognition for a legacy snapshot stripped by Zotero', async ()
     assert.equal(menuItem.hidden, false);
     assert.equal(
         menuItem.getAttribute('label'),
-        'Open saved Markdown with Mktero'
+        'Open saved Markdown with sytero'
     );
 
     menuItem.dispatchEvent(new harness.document.defaultView.Event('command'));

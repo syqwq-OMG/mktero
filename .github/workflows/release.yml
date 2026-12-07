@@ -71,8 +71,8 @@ jobs:
         with:
           name: release-assets
           path: |
-            build/mktero-${{ steps.version.outputs.version }}.xpi
-            build/mktero-${{ steps.version.outputs.version }}.xpi.sha256
+            build/sytero-${{ steps.version.outputs.version }}.xpi
+            build/sytero-${{ steps.version.outputs.version }}.xpi.sha256
             build/updates.json
             build/mktero-preview-${{ steps.version.outputs.version }}.tar.gz
             build/mktero-preview-${{ steps.version.outputs.version }}.tar.gz.sha256
@@ -100,7 +100,7 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: |
-            release-assets/mktero-${{ needs.build.outputs.version }}.xpi
+            release-assets/sytero-${{ needs.build.outputs.version }}.xpi
             release-assets/mktero-preview-${{ needs.build.outputs.version }}.tar.gz
 
   publish:
@@ -135,11 +135,11 @@ jobs:
           fi
 
           gh release create "${RELEASE_TAG}" \
-            "release-assets/mktero-${VERSION}.xpi" \
-            "release-assets/mktero-${VERSION}.xpi.sha256" \
+            "release-assets/sytero-${VERSION}.xpi" \
+            "release-assets/sytero-${VERSION}.xpi.sha256" \
             "release-assets/updates.json" \
             "release-assets/mktero-preview-${VERSION}.tar.gz" \
             "release-assets/mktero-preview-${VERSION}.tar.gz.sha256" \
             --verify-tag \
             --generate-notes \
-            --title "Mktero ${VERSION}"
+            --title "sytero ${VERSION}"

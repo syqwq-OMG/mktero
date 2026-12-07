@@ -18,7 +18,7 @@ const manifest = JSON.parse(await readFile(
     path.join(projectRoot, 'manifest.json'),
     'utf8'
 ));
-const xpiName = `mktero-${manifest.version}.xpi`;
+const xpiName = `sytero-${manifest.version}.xpi`;
 
 test('builds reproducible release assets and Zotero update metadata', async () => {
     await buildProject();
@@ -104,7 +104,7 @@ test('builds reproducible release assets and Zotero update metadata', async () =
             [manifest.applications.zotero.id]: {
                 updates: [{
                     version: manifest.version,
-                    update_link: `https://github.com/tenglvjun/mktero/releases/download/v${manifest.version}/${xpiName}`,
+                    update_link: `https://github.com/syqwq-OMG/mktero/releases/download/v${manifest.version}/${xpiName}`,
                     update_hash: `sha256:${digest}`,
                     applications: {
                         zotero: {

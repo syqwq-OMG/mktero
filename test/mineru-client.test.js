@@ -362,8 +362,8 @@ test('asks users to update the API key after a MinerU HTTP 401', async () => {
             assert.equal(error.code, 'MINERU_API_KEY_INVALID');
             assert.equal(error.status, 401);
             for (const [locale, message] of [
-                ['zh-CN', 'API Key 无效或已过期，请在“设置 -> Mktero”中更新。'],
-                ['en-US', 'The API key is invalid or expired. Update it in Settings -> Mktero.'],
+                ['zh-CN', 'API Key 无效或已过期，请在“设置 -> sytero”中更新。'],
+                ['en-US', 'The API key is invalid or expired. Update it in Settings -> sytero.'],
             ]) {
                 const localization = createLocalization({ zoteroLocale: locale });
                 assert.equal(

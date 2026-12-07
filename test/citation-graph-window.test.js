@@ -408,7 +408,7 @@ test('exposes refresh and Mktero navigation commands', () => {
 
     assert.equal(
         root.querySelector('[data-action="open-paper"]').textContent,
-        'Open with Mktero'
+        'Open with sytero'
     );
 
     root.querySelector('[data-action="refresh"]').dispatchEvent(

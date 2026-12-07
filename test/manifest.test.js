@@ -15,6 +15,11 @@ const packageLock = JSON.parse(await readFile(
     'utf8'
 ));
 
+test('declares the sytero extension name and independent add-on ID', () => {
+    assert.equal(manifest.name, 'sytero');
+    assert.equal(manifest.applications.zotero.id, 'sytero@syqwq-omg.github.io');
+});
+
 test('allows installation on the tested Zotero 10 minor version', () => {
     assert.equal(manifest.applications.zotero.strict_max_version, '10.0.*');
 });
@@ -24,7 +29,7 @@ test('provides the update URL required by Zotero 9', () => {
     assert.doesNotThrow(() => new URL(updateURL));
     assert.equal(
         updateURL,
-        'https://github.com/tenglvjun/mktero/releases/latest/download/updates.json'
+        'https://github.com/syqwq-OMG/mktero/releases/latest/download/updates.json'
     );
 });
 

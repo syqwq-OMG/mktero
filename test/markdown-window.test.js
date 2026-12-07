@@ -3196,7 +3196,7 @@ test('keeps conversion recovery actions visible when the first conversion fails'
     assert.equal(retry.hidden, false);
     assert.equal(settings.hidden, false);
     assert.equal(retry.getAttribute('aria-label'), 'Retry PDF conversion');
-    assert.equal(settings.getAttribute('aria-label'), 'Open Mktero settings');
+    assert.equal(settings.getAttribute('aria-label'), 'Open sytero settings');
 
     retry.click();
     assert.deepEqual(calls, ['retry']);
@@ -3527,7 +3527,7 @@ test('keeps the settings action beside previous content after a token reparse fa
         assert.equal(shadow.querySelector('#mktero-error').hidden, true);
         assert.equal(shadow.querySelector('#mktero-warning').hidden, false);
         assert.equal(settings.hidden, false);
-        assert.equal(settings.getAttribute('aria-label'), 'Open Mktero settings');
+        assert.equal(settings.getAttribute('aria-label'), 'Open sytero settings');
 
         settings.click();
 
@@ -7813,7 +7813,7 @@ test('localizes the Markdown viewer chrome from the Zotero locale', () => {
     });
     const { view, shadow } = createView(model, {}, { localization });
 
-    assert.equal(view.root.getAttribute('aria-label'), 'Mktero Markdown 阅读器');
+    assert.equal(view.root.getAttribute('aria-label'), 'sytero Markdown 阅读器');
     assert.equal(
         shadow.querySelector('.markdown-editor').getAttribute('aria-label'),
         'Markdown 只读视图'

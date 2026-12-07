@@ -76,7 +76,7 @@ export function registerMinerUPreferencesPane({
     return zotero.PreferencePanes.register({
         pluginID,
         id: MINERU_PREFERENCE_PANE_ID,
-        label: 'Mktero',
+        label: 'sytero',
         image: `${rootURI}ui/icons/mktero.svg`,
         src: `${rootURI}ui/preferences.xhtml`,
         scripts: [`${rootURI}ui/preferences.js`],

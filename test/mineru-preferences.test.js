@@ -67,7 +67,7 @@ test('registers and opens the Mktero preference pane', async () => {
     assert.deepEqual(registered, {
         pluginID: 'mktero@example.com',
         id: MINERU_PREFERENCE_PANE_ID,
-        label: 'Mktero',
+        label: 'sytero',
         image: 'resource://mktero/ui/icons/mktero.svg',
         src: 'resource://mktero/ui/preferences.xhtml',
         scripts: ['resource://mktero/ui/preferences.js'],

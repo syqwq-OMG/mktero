@@ -1,3 +1,4 @@
+import { getTranslationStorageDirectory } from '../config/ai-preferences.js';
 import { TRANSLATION_PROFILE_ID } from '../ai/translation-profile.js';
 import { toUint8Array } from '../mineru/binary.js';
 import { MINERU_PARSER_PROFILE_ID } from '../mineru/parser-profile.js';
@@ -34,6 +35,7 @@ export function createZoteroMarkdownCache({ zotero, ioUtils, pathUtils }) {
         rootPath: pathUtils.join(profilePath, 'mktero-cache', 'v1'),
         ioUtils,
         pathUtils,
+        getTranslationDirectory: () => getTranslationStorageDirectory(zotero),
     });
 }
 
@@ -83,6 +85,7 @@ export class MarkdownCache {
         maxFigureMapBytes = FIGURE_LIMITS.maxMapBytes,
         maxFigureRestorationBytes = FIGURE_LIMITS.maxMapBytes,
         hash = sha256Hex,
+        getTranslationDirectory = () => '',
     }) {
         if (!rootPath) throw new TypeError('A cache root path is required');
         if (!ioUtils) throw new TypeError('An IOUtils adapter is required');
@@ -98,6 +101,7 @@ export class MarkdownCache {
         this.maxFigureMapBytes = maxFigureMapBytes;
         this.maxFigureRestorationBytes = maxFigureRestorationBytes;
         this.hash = hash;
+        this.getTranslationDirectory = getTranslationDirectory;
         this.onStoreChange = null;
         this.operationTail = Promise.resolve();
     }
@@ -252,10 +256,52 @@ export class MarkdownCache {
     getTranslation(cacheKey, translationKey) {
         validateCacheKey(cacheKey);
         validateCacheKey(translationKey);
-        return this.#withOperation(() => this.#getTranslation(
-            cacheKey,
-            translationKey
+        return this.#withOperation(async () => (
+            await this.#getTranslation(cacheKey, translationKey)
+            ?? await this.#readSharedTranslation(cacheKey, translationKey)
         ));
+    }
+
+    #sharedTranslationEntry(cacheKey) {
+        const directory = this.getTranslationDirectory();
+        return directory && /^(?:\/|[a-z]:[\\/]|\\\\)/i.test(directory)
+            ? this.path.join(directory, 'Mktero Translations', 'v1', cacheKey)
+            : null;
+    }
+
+    async #readSharedTranslation(cacheKey, translationKey) {
+        try {
+            const entry = this.#sharedTranslationEntry(cacheKey);
+            if (!entry) return null;
+            const file = this.path.join(entry, `${translationKey}.json`);
+            const info = await this.io.stat(file);
+            if (!Number.isSafeInteger(info.size) || info.size <= 0
+                || info.size > this.maxTranslationBytes
+                || (info.type && info.type !== 'regular')) return null;
+            const serialized = await this.io.readUTF8(file);
+            if (new TextEncoder().encode(serialized).length !== info.size) return null;
+            const record = JSON.parse(serialized);
+            validateTranslationRecord(record, translationKey, this.maxTranslationBytes);
+            return translationValue(record);
+        }
+        catch {
+            return null;
+        }
+    }
+
+    async #writeSharedTranslation(cacheKey, translationKey, serialized, generation) {
+        const entry = this.#sharedTranslationEntry(cacheKey);
+        if (!entry || !await this.io.exists(this.getTranslationDirectory())) return;
+        await this.io.makeDirectory(entry, { createAncestors: true, ignoreExisting: true });
+        const file = this.path.join(entry, `${translationKey}.json`);
+        const tmpPath = `${file}.${generation}.tmp`;
+        try {
+            await this.io.writeUTF8(file, serialized, { tmpPath });
+        }
+        catch (error) {
+            await this.io.remove(tmpPath, { ignoreAbsent: true }).catch(() => {});
+            throw error;
+        }
     }
 
     async #getTranslation(cacheKey, translationKey) {
@@ -507,6 +553,8 @@ export class MarkdownCache {
             )));
             throw error;
         }
+        await this.#writeSharedTranslation(cacheKey, translationKey, serialized, generation)
+            .catch(() => {});
         await this.#scan({ removeInvalid: true });
     }
 

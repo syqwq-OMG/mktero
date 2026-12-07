@@ -2332,6 +2332,57 @@ test('loads the profile and conversion counters after the first sign-in', async 
     controller.destroy();
 });
 
+test('chooses and resets the translation storage folder', async t => {
+    const { window } = new JSDOM(`<section id="mktero-preferences-pane">
+        <small id="mktero-translation-directory-status"></small>
+        <button id="mktero-translation-directory-browse"></button>
+        <button id="mktero-translation-directory-reset"></button>
+        <span id="mktero-cache-status"></span>
+        <button id="mktero-clear-cache"></button>
+    </section>`);
+    const { document } = window;
+    const values = new Map();
+    const chosen = Promise.withResolvers();
+    const controller = createPreferencesController({
+        document,
+        zotero: {
+            locale: 'zh-CN',
+            Prefs: {
+                get: key => values.get(key),
+                set: (key, value) => values.set(key, value),
+            },
+            logError: assert.fail,
+        },
+        cache: { getStats: async () => ({ entries: 0, sizeBytes: 0 }) },
+        createFilePicker: () => ({
+            modeGetFolder: 2,
+            returnCancel: 1,
+            file: '/sync',
+            init(_window, title, mode) {
+                assert.equal(title, '译文存储目录');
+                assert.equal(mode, 2);
+            },
+            show: () => chosen.promise,
+        }),
+    });
+    t.after(() => controller.destroy());
+    await controller.init();
+    const status = document.getElementById('mktero-translation-directory-status');
+    const reset = document.getElementById('mktero-translation-directory-reset');
+    assert.equal(reset.hidden, true);
+
+    document.getElementById('mktero-translation-directory-browse').click();
+    chosen.resolve(0);
+    await chosen.promise;
+    assert.equal(values.get('extensions.mktero.translationStorageDirectory'), '/sync');
+    assert.equal(status.textContent, '/sync');
+    assert.equal(reset.hidden, false);
+
+    reset.click();
+    assert.equal(values.get('extensions.mktero.translationStorageDirectory'), '');
+    assert.equal(reset.hidden, true);
+});
+
 test('chooses an Obsidian vault from one button and keeps notes in Mktero', async () => {
     const dom = new JSDOM(`<!doctype html><body>
         <section id="mktero-preferences-pane">

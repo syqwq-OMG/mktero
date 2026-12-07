@@ -493,6 +493,7 @@ const runtime = {
     disposeReadingActivityProviderObserver: null,
     disposeReadingActivityAccountObserver: null,
     annotationOverlayRefresher: null,
+    annotationRefreshTimers: new Map(),
     localAnnotations: null,
     annotationGroups: null,
     disposeToolbar: null,
@@ -739,9 +740,7 @@ globalThis.startup = async function startup({ id, rootURI }) {
         onPDFAnnotationsDeleted: (itemID, annotationIDs) => (
             annotationGroups.forget(itemID, annotationIDs)
         ),
-        onSynchronizationChange: itemID => (
-            runtime.annotationOverlayRefresher?.refresh([itemID])
-        ),
+        onSynchronizationChange: itemID => scheduleAnnotationOverlayRefresh(itemID),
         onError: error => logMkteroError(error),
     });
     runtime.localAnnotations = localAnnotations;
@@ -1203,7 +1202,7 @@ globalThis.startup = async function startup({ id, rootURI }) {
         Zotero,
         {
             onChange: itemIDs => (
-                runtime.annotationOverlayRefresher?.refresh(itemIDs)
+            itemIDs.forEach(itemID => scheduleAnnotationOverlayRefresh(itemID))
             ),
             onError: error => logMkteroError(error),
         }
@@ -1468,6 +1467,10 @@ globalThis.shutdown = function shutdown() {
     void runtime.sourcePeekRenderer?.disposeAll();
     void runtime.figureRegionRenderer?.disposeAll();
     runtime.annotationOverlayRefresher?.dispose();
+    for (const timer of runtime.annotationRefreshTimers.values()) {
+        clearTimeout(timer);
+    }
+    runtime.annotationRefreshTimers.clear();
     runtime.disposeToolbar?.();
     disposeAllContextMenus();
     runtime.actionsTags?.dispose();
@@ -2209,6 +2212,19 @@ function refreshPublishedAnnotations(itemID) {
     // still contain the earlier pending overlay. Reconcile after publication.
     void runtime.annotationOverlayRefresher?.refresh([itemID])
         .catch(error => logMkteroError(error));
+}
+
+function scheduleAnnotationOverlayRefresh(itemID) {
+    const key = String(itemID || '');
+    if (!key || !runtime.annotationOverlayRefresher) return;
+    const previous = runtime.annotationRefreshTimers.get(key);
+    if (previous) clearTimeout(previous);
+    const timer = setTimeout(() => {
+        runtime.annotationRefreshTimers.delete(key);
+        void runtime.annotationOverlayRefresher?.refresh([itemID])
+            .catch(error => logMkteroError(error));
+    }, 150);
+    runtime.annotationRefreshTimers.set(key, timer);
 }
 
 function publishConversionFailure(presentation, itemID, error, previousResult, { importing = false } = {}) {
@@ -3662,38 +3678,27 @@ async function updateRevisionSession(itemID, mutate, {
             ...recoveredTranslationChanges,
         }),
     });
-    let annotationResult;
-    try {
-        annotationResult = await runtime.service.resolveAnnotations(
-            itemID,
-            snapshot.markdown,
-            {
-                sourceMap: snapshot.sourceMap,
-                figureMap: snapshot.figureMap,
-                sourceHash: snapshot.sourceHash || presentation.model.sourceHash,
-            }
-        );
-    }
-    catch (error) {
-        logMkteroError(error);
-        return {
-            snapshot,
-            translation: translationState.result,
-        };
-    }
-    if (entry.annotationSequence !== annotationSequence
-        || runtime.revisionSessions?.get(itemID) !== entry
-        || runtime.presenter?.get(itemID) !== presentation) {
-        return { snapshot, translation: null };
-    }
-    runtime.presenter.update(presentation, {
-        annotationOverlay: annotationResult.annotationOverlay
-            || createEmptyAnnotationOverlay(),
-        warnings: uniqueWarnings([
-            ...entry.baseWarnings,
-            ...(annotationResult.warnings || []),
-        ]),
-    });
+    void runtime.service.resolveAnnotations(
+        itemID,
+        snapshot.markdown,
+        {
+            sourceMap: snapshot.sourceMap,
+            figureMap: snapshot.figureMap,
+            sourceHash: snapshot.sourceHash || presentation.model.sourceHash,
+        }
+    ).then(annotationResult => {
+        if (entry.annotationSequence !== annotationSequence
+            || runtime.revisionSessions?.get(itemID) !== entry
+            || runtime.presenter?.get(itemID) !== presentation) return;
+        runtime.presenter.update(presentation, {
+            annotationOverlay: annotationResult.annotationOverlay
+                || createEmptyAnnotationOverlay(),
+            warnings: uniqueWarnings([
+                ...entry.baseWarnings,
+                ...(annotationResult.warnings || []),
+            ]),
+        });
+    }).catch(error => logMkteroError(error));
     return {
         snapshot,
         translation: translationState.result,

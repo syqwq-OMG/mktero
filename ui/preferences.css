@@ -907,3 +907,7 @@
         padding: 10px 16px;
     }
 }
+
+#mktero-translation-directory-status {
+    overflow-wrap: anywhere;
+}

@@ -1380,25 +1380,44 @@ class MarkdownTabView {
             this.model.annotationOverlay,
             annotationID
         );
+        if (!annotation) return;
+        const previousOverlay = this.model.annotationOverlay;
         if (isMarkdownAnnotation(annotation)) {
             if (typeof this.model.onDeleteMarkdownAnnotation !== 'function') {
                 throw new Error('Markdown annotation deletion is unavailable');
             }
-            await this.model.onDeleteMarkdownAnnotation(annotationID);
             this.removeVisibleAnnotation(annotationID);
+            void Promise.resolve(this.model.onDeleteMarkdownAnnotation(annotationID))
+                .catch(error => {
+                    this.model.annotationOverlay = previousOverlay;
+                    this.render(this.model);
+                    this.reportAnnotationActionFailure('annotation.actionFailed', error);
+                });
             return;
         }
         if (typeof this.model.onDeleteAnnotation !== 'function') {
             throw new Error('PDF annotation deletion is unavailable');
         }
-        const reached = await this.model.onDeleteAnnotation(annotationID);
-        for (const id of reachedAnnotationIDs(reached, annotationID)) {
-            this.model.annotationOverlay = filterAnnotationOverlay(
-                this.model.annotationOverlay,
-                id
-            );
-        }
+        this.model.annotationOverlay = filterAnnotationOverlay(
+            this.model.annotationOverlay,
+            annotationID
+        );
         this.render(this.model);
+        void Promise.resolve(this.model.onDeleteAnnotation(annotationID))
+            .then(reached => {
+                for (const id of reachedAnnotationIDs(reached, annotationID)) {
+                    this.model.annotationOverlay = filterAnnotationOverlay(
+                        this.model.annotationOverlay,
+                        id
+                    );
+                }
+                this.render(this.model);
+            })
+            .catch(error => {
+                this.model.annotationOverlay = previousOverlay;
+                this.render(this.model);
+                this.reportAnnotationActionFailure('annotation.actionFailed', error);
+            });
     }
 
     async createMarkdownAnnotation(annotation, selectionContext) {
@@ -1418,13 +1437,20 @@ class MarkdownTabView {
         const selectSaved = creation === this.annotationCreationGeneration
             && selection === this.annotationSelectionGeneration;
         const synchronizedIDs = this.model.onGetSynchronizedAnnotationIDs?.(saved.id) || [];
-        if (!synchronizedIDs.some(id => findOverlayAnnotation(this.model.annotationOverlay, id))) {
+        const alreadyPublished = findOverlayAnnotation(
+            this.model.annotationOverlay,
+            saved.id
+        ) || synchronizedIDs.some(id => findOverlayAnnotation(
+            this.model.annotationOverlay,
+            id
+        ));
+        if (!alreadyPublished) {
             this.model.annotationOverlay = appendMatchedAnnotation(
                 this.model.annotationOverlay,
                 saved
             );
+            this.render(this.model);
         }
-        this.render(this.model);
         if (selectSaved) this.selectCreatedAnnotation(saved.id);
         return saved;
     }

@@ -1,3 +1,14 @@
+export const TRANSLATION_STORAGE_DIRECTORY_PREF = 'extensions.mktero.translationStorageDirectory';
+
+export function getTranslationStorageDirectory(zotero) {
+    const value = zotero?.Prefs?.get?.(TRANSLATION_STORAGE_DIRECTORY_PREF, true);
+    return typeof value === 'string' ? value.trim() : '';
+}
+
+export function setTranslationStorageDirectory(zotero, path) {
+    zotero?.Prefs?.set?.(TRANSLATION_STORAGE_DIRECTORY_PREF, path, true);
+}
+
 export const AI_PROVIDER_PREF = 'extensions.mktero.aiProvider';
 export const AI_PROTOCOL_PREF = 'extensions.mktero.aiProtocol';
 export const AI_API_BASE_PREF = 'extensions.mktero.aiApiBase';

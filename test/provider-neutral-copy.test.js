@@ -60,7 +60,7 @@ test('tells the user the PDF is over the page limit instead of to retry', () => 
     local.limit = 200;
     assert.equal(
         localizeConversionError(local, translate),
-        '此 PDF 共 317 页，当前转换服务每个 PDF 最多支持 200 页。请拆分 PDF，或在“设置 -> Mktero”中更换转换服务。'
+        '此 PDF 共 317 页，当前转换服务每个 PDF 最多支持 200 页。请拆分 PDF，或在“设置 -> sytero”中更换转换服务。'
     );
     assert.match(localizeConversionError(local, translateEnglish), /317 pages.*at most 200 pages/);
 
@@ -69,7 +69,7 @@ test('tells the user the PDF is over the page limit instead of to retry', () => 
     hosted.errorCode = 'MINERU_PAGE_LIMIT_EXCEEDED';
     assert.equal(
         localizeConversionError(hosted, translate),
-        '此 PDF 超过 200 页，超出当前转换服务每个 PDF 的页数上限。请拆分 PDF，或在“设置 -> Mktero”中更换转换服务。'
+        '此 PDF 超过 200 页，超出当前转换服务每个 PDF 的页数上限。请拆分 PDF，或在“设置 -> sytero”中更换转换服务。'
     );
     assert.doesNotMatch(localizeConversionError(hosted, translateEnglish), /mineru|try again/i);
 
@@ -148,7 +148,7 @@ test('localizes Mistral conversion errors without exposing provider details', ()
     error.code = 'MISTRAL_API_KEY_INVALID';
     assert.equal(
         localizeConversionError(error, localization.t.bind(localization)),
-        'The API key is invalid or expired. Update it in Settings -> Mktero.'
+        'The API key is invalid or expired. Update it in Settings -> sytero.'
     );
 });
 

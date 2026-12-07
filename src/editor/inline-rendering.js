@@ -1082,6 +1082,7 @@ export function createInlineRenderingExtension({
         selectedTranslationRanges: [],
         selectionFlashRanges: [],
         annotationTargets: new Map(),
+        annotationRangeIndex: { entries: [], prefixMaxTo: [] },
         editingRange: null,
         correctionManagementEnabled: false,
         correctionBlocks: [],
@@ -1191,6 +1192,7 @@ export function createInlineRenderingExtension({
                             annotation => [String(annotation.id || ''), annotation]
                         )
                     );
+                    context.annotationRangeIndex = createAnnotationRangeIndex(overlay);
                     annotationOverlayChanged = true;
                 }
                 else if (effect.is(setChromeRanges)) {
@@ -4036,6 +4038,7 @@ function renderedRange(node, state, display, context) {
     const figureIsHighlighted = highlightedFigure?.from === node.from;
     const annotations = annotationsForRange(
         context.annotationOverlay,
+        context.annotationRangeIndex,
         node.from,
         node.to
     );
@@ -4268,23 +4271,53 @@ function positionInsideEditing(position, context) {
         && position <= editing.to);
 }
 
-function annotationsForRange(overlay, from, to) {
-    return (overlay?.matched || []).flatMap(annotation => {
-        const overlaps = (annotation.ranges || []).some(range => (
+function annotationsForRange(overlay, index, from, to) {
+    return annotationsForIndexedRange(overlay, index, from, to);
+}
+
+function createAnnotationRangeIndex(overlay) {
+    const entries = (overlay?.matched || []).flatMap(annotation => (
+        (annotation.ranges || []).flatMap(range => (
             Number.isInteger(range?.from)
-            && Number.isInteger(range?.to)
-            && range.from < to
-            && range.to > from
-        ));
-        if (!overlaps) return [];
-        return [{
-            ...annotation,
+                && Number.isInteger(range?.to)
+                && range.to > range.from
+                ? [{ annotation, from: range.from, to: range.to }]
+                : []
+        ))
+    )).sort((left, right) => left.from - right.from || left.to - right.to);
+    let maxTo = -1;
+    const prefixMaxTo = entries.map(entry => {
+        maxTo = Math.max(maxTo, entry.to);
+        return maxTo;
+    });
+    return { entries, prefixMaxTo };
+}
+
+function annotationsForIndexedRange(overlay, index, from, to) {
+    const indexed = index || createAnnotationRangeIndex(overlay);
+    const entries = indexed.entries;
+    const prefixMaxTo = indexed.prefixMaxTo;
+    let start = 0;
+    let end = prefixMaxTo.length;
+    while (start < end) {
+        const middle = (start + end) >> 1;
+        if (prefixMaxTo[middle] > from) end = middle;
+        else start = middle + 1;
+    }
+    const annotations = new Map();
+    for (let index = start; index < entries.length; index++) {
+        const entry = entries[index];
+        if (entry.from >= to) break;
+        if (entry.to <= from || annotations.has(entry.annotation)) continue;
+        annotations.set(entry.annotation, {
+            ...entry.annotation,
             showNoteMarker: rangeContainsStartOffset(
                 { from, to },
-                annotationStartOffset(annotation.ranges)
+                annotationStartOffset(entry.annotation.ranges)
             ),
-        }];
-    });
+        });
+    }
+    return [...annotations.values()];
 }
 
 function renderedCitationDescriptors(state, context, from, to) {
@@ -4400,6 +4433,7 @@ function renderedMathRange(
             from,
             annotations: annotationsOverlappingRange(
                 context.annotationOverlay,
+                context.annotationRangeIndex,
                 from,
                 to
             ),
@@ -4410,23 +4444,11 @@ function renderedMathRange(
     }).range(from, to);
 }
 
-function annotationsOverlappingRange(overlay, from, to) {
-    return (overlay?.matched || []).flatMap(annotation => {
-        const overlaps = (annotation.ranges || []).some(range => (
-            Number.isInteger(range?.from)
-            && Number.isInteger(range?.to)
-            && range.from < to
-            && range.to > from
-        ));
-        return overlaps ? [{
-            ...annotation,
-            ranges: [{ from, to }],
-            showNoteMarker: rangeContainsStartOffset(
-                { from, to },
-                annotationStartOffset(annotation.ranges)
-            ),
-        }] : [];
-    });
+function annotationsOverlappingRange(overlay, index, from, to) {
+    return annotationsForIndexedRange(overlay, index, from, to).map(annotation => ({
+        ...annotation,
+        ranges: [{ from, to }],
+    }));
 }
 
 function wrapRenderedMathAnnotations(container, annotations, translate) {

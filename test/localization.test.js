@@ -90,8 +90,8 @@ test('creates a fixed localization from the Zotero locale', () => {
         )),
         false
     );
-    assert.equal(localization.t('graph.openWithMktero'), 'Open with Mktero');
-    assert.equal(chinese.t('graph.openWithMktero'), '使用 Mktero 打开');
+    assert.equal(localization.t('graph.openWithMktero'), 'Open with sytero');
+    assert.equal(chinese.t('graph.openWithMktero'), '使用 sytero 打开');
     assert.equal(localization.t('ai.cancelDocumentTranslationCompact'), 'Cancel');
     assert.equal(chinese.t('ai.cancelDocumentTranslationCompact'), '取消');
     assert.equal(

@@ -56,6 +56,8 @@ The complete data inventory is grouped below by destination: [services](#sent-to
 | Research-note target preference: a library ID and its pinned note key; no note title or content | Active Zotero profile, unencrypted, in `extensions.mktero.researchNoteTargets`; not sent to any service | No |
 | Obsidian export index: library ID, item key, note folder name, and content hash; the vault path preference | Active Zotero profile, unencrypted | No |
 
+If you select a translation storage folder, Mktero also writes unencrypted copies of new cached full-document translations and their source alignment to that folder. Your folder sync service may upload those copies.
+
 ## Kept in your Zotero library
 
 | Data | Sent to or stored in | Zotero sync |

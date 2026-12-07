@@ -30,12 +30,14 @@ import {
     aiRequestTimeoutSecondsFromMs,
     getAIProtocolsForProvider,
     getAISettings,
+    getTranslationStorageDirectory,
     alibabaApiBaseForRegion,
     alibabaApiBaseRegion,
     miniMaxApiBaseForRegion,
     miniMaxApiBaseRegion,
     moonshotApiBaseForRegion,
     moonshotApiBaseRegion,
+    setTranslationStorageDirectory,
     switchAIProvider,
     syncCurrentAIProviderProfile,
 } from '../config/ai-preferences.js';
@@ -298,6 +300,9 @@ export function createPreferencesController({
     const accountApiBaseInput = document.getElementById('mktero-account-api-base');
     const accountStatus = document.getElementById('mktero-account-status');
     const accountPanel = document.getElementById('mktero-account-panel');
+    const translationDirectoryStatus = document.getElementById('mktero-translation-directory-status');
+    const translationDirectoryBrowse = document.getElementById('mktero-translation-directory-browse');
+    const translationDirectoryReset = document.getElementById('mktero-translation-directory-reset');
     const obsidianVaultHelp = document.getElementById(
         'mktero-obsidian-vault-help'
     );
@@ -602,7 +607,7 @@ export function createPreferencesController({
     }
 
     async function browseObsidianVault() {
-        const picker = createObsidianVaultPicker();
+        const picker = createFolderPicker();
         if (!picker) return;
         picker.init(
             document.defaultView,
@@ -625,7 +630,33 @@ export function createPreferencesController({
         renderObsidianVault();
     }
 
-    function createObsidianVaultPicker() {
+    function renderTranslationDirectory() {
+        const path = getTranslationStorageDirectory(zotero);
+        if (translationDirectoryStatus) {
+            translationDirectoryStatus.textContent = path || t('preferences.translationStorage.local');
+            translationDirectoryStatus.title = path;
+        }
+        if (translationDirectoryReset) translationDirectoryReset.hidden = !path;
+    }
+
+    async function browseTranslationDirectory() {
+        const picker = createFolderPicker();
+        if (!picker) return;
+        const generation = paneGeneration;
+        picker.init(document.defaultView, t('preferences.translationStorage.label'), picker.modeGetFolder);
+        const result = await picker.show();
+        const path = String(picker.file || '').trim();
+        if (!paneIsCurrent(generation) || result === picker.returnCancel || !path) return;
+        setTranslationStorageDirectory(zotero, path);
+        renderTranslationDirectory();
+    }
+
+    function resetTranslationDirectory() {
+        setTranslationStorageDirectory(zotero, '');
+        renderTranslationDirectory();
+    }
+
+    function createFolderPicker() {
         if (typeof createFilePicker === 'function') return createFilePicker();
         if (typeof ChromeUtils === 'undefined') return null;
         const { FilePicker } = ChromeUtils.importESModule(
@@ -1850,6 +1881,9 @@ export function createPreferencesController({
         initializeReaderSourcePeek();
         updateServiceSources();
         initializeObsidianExport();
+        renderTranslationDirectory();
+        translationDirectoryBrowse?.addEventListener('click', browseTranslationDirectory);
+        translationDirectoryReset?.addEventListener('click', resetTranslationDirectory);
     }
 
     async function confirmCacheClear() {
@@ -2081,6 +2115,8 @@ export function createPreferencesController({
                 'change',
                 updateReaderSourcePeek
             );
+            translationDirectoryBrowse?.removeEventListener('click', browseTranslationDirectory);
+            translationDirectoryReset?.removeEventListener('click', resetTranslationDirectory);
             obsidianVaultBrowse?.removeEventListener(
                 'click',
                 browseObsidianVault
